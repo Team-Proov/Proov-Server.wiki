@@ -87,8 +87,8 @@ OIDC는 프로토콜 이름이지만 현재 구현은 제공자별 소셜 계정
 
 ### 코드
 
-- [Security 설정](https://github.com/Team-Proov/Proov-Server/blob/4b9ae5d879c56c5ac7c3c07284574a6622dfe2c3/src/main/kotlin/proov/global/config/SecurityConfig.kt)
-- [401 진입점](https://github.com/Team-Proov/Proov-Server/blob/4b9ae5d879c56c5ac7c3c07284574a6622dfe2c3/src/main/kotlin/proov/global/auth/jwt/handler/JwtAuthenticationEntryPoint.kt)
-- [403 핸들러](https://github.com/Team-Proov/Proov-Server/blob/4b9ae5d879c56c5ac7c3c07284574a6622dfe2c3/src/main/kotlin/proov/global/auth/jwt/handler/JwtAccessDeniedHandler.kt)
-- [만료 검증기](https://github.com/Team-Proov/Proov-Server/blob/4b9ae5d879c56c5ac7c3c07284574a6622dfe2c3/src/main/kotlin/proov/global/auth/jwt/components/AccessTokenExpiryValidator.kt)
-- [401과 403 회귀 테스트](https://github.com/Team-Proov/Proov-Server/blob/4b9ae5d879c56c5ac7c3c07284574a6622dfe2c3/src/test/kotlin/proov/global/auth/jwt/handler/JwtSecurityIntegrationTest.kt)
+- [Security 설정](https://github.com/Team-Proov/Proov-Server/blob/e08f50e9abac8a6d9886c9ca4806921a93f59ecb/src/main/kotlin/proov/global/config/SecurityConfig.kt)
+- [401 진입점](https://github.com/Team-Proov/Proov-Server/blob/e08f50e9abac8a6d9886c9ca4806921a93f59ecb/src/main/kotlin/proov/global/auth/jwt/handler/JwtAuthenticationEntryPoint.kt)
+- [403 핸들러](https://github.com/Team-Proov/Proov-Server/blob/e08f50e9abac8a6d9886c9ca4806921a93f59ecb/src/main/kotlin/proov/global/auth/jwt/handler/JwtAccessDeniedHandler.kt)
+- [만료 검증기](https://github.com/Team-Proov/Proov-Server/blob/e08f50e9abac8a6d9886c9ca4806921a93f59ecb/src/main/kotlin/proov/global/auth/jwt/components/AccessTokenExpiryValidator.kt)
+- [401과 403 회귀 테스트](https://github.com/Team-Proov/Proov-Server/blob/e08f50e9abac8a6d9886c9ca4806921a93f59ecb/src/test/kotlin/proov/global/auth/jwt/handler/JwtSecurityIntegrationTest.kt)

@@ -174,7 +174,7 @@ sequenceDiagram
 
 ### 코드
 
-- [로그인 조합](https://github.com/Team-Proov/Proov-Server/blob/4b9ae5d879c56c5ac7c3c07284574a6622dfe2c3/src/main/kotlin/proov/domain/auth/service/AuthService.kt)
-- [외부 ID 토큰 검증](https://github.com/Team-Proov/Proov-Server/blob/4b9ae5d879c56c5ac7c3c07284574a6622dfe2c3/src/main/kotlin/proov/domain/auth/oidc/SocialTokenVerifier.kt)
-- [Access JWT 발급](https://github.com/Team-Proov/Proov-Server/blob/4b9ae5d879c56c5ac7c3c07284574a6622dfe2c3/src/main/kotlin/proov/global/auth/jwt/components/AccessTokenGenerator.kt)
-- [TokenDto](https://github.com/Team-Proov/Proov-Server/blob/4b9ae5d879c56c5ac7c3c07284574a6622dfe2c3/src/main/kotlin/proov/global/auth/jwt/dto/TokenDto.kt)
+- [로그인 조합](https://github.com/Team-Proov/Proov-Server/blob/e08f50e9abac8a6d9886c9ca4806921a93f59ecb/src/main/kotlin/proov/domain/auth/service/AuthService.kt)
+- [외부 ID 토큰 검증](https://github.com/Team-Proov/Proov-Server/blob/e08f50e9abac8a6d9886c9ca4806921a93f59ecb/src/main/kotlin/proov/domain/auth/oidc/SocialTokenVerifier.kt)
+- [Access JWT 발급](https://github.com/Team-Proov/Proov-Server/blob/e08f50e9abac8a6d9886c9ca4806921a93f59ecb/src/main/kotlin/proov/global/auth/jwt/components/AccessTokenGenerator.kt)
+- [TokenDto](https://github.com/Team-Proov/Proov-Server/blob/e08f50e9abac8a6d9886c9ca4806921a93f59ecb/src/main/kotlin/proov/global/auth/jwt/dto/TokenDto.kt)
