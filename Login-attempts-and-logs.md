@@ -69,6 +69,6 @@ ID 토큰, Access Token, loginToken과 nonce 원문은 기록하지 않는다. �
 
 ### 코드
 
-- [로그인 시도 발급과 사용 처리](https://github.com/Team-Proov/Proov-Server/blob/12adf27a0fc3a110b621a79ced0d6bc3cab76c5e/src/main/kotlin/proov/domain/auth/service/LoginChallengeService.kt)
-- [소셜 토큰의 nonce 대조](https://github.com/Team-Proov/Proov-Server/blob/12adf27a0fc3a110b621a79ced0d6bc3cab76c5e/src/main/kotlin/proov/domain/auth/oidc/SocialTokenVerifier.kt)
-- [공통 실패 로그](https://github.com/Team-Proov/Proov-Server/blob/12adf27a0fc3a110b621a79ced0d6bc3cab76c5e/src/main/kotlin/proov/global/exception/GlobalExceptionHandler.kt)
+- [로그인 시도 발급과 사용 처리](https://github.com/Team-Proov/Proov-Server/blob/e83671e84586b0f82472e3a2699c7d78df8879d6/src/main/kotlin/proov/domain/auth/service/LoginChallengeService.kt)
+- [소셜 토큰의 nonce 대조](https://github.com/Team-Proov/Proov-Server/blob/e83671e84586b0f82472e3a2699c7d78df8879d6/src/main/kotlin/proov/domain/auth/oidc/SocialTokenVerifier.kt)
+- [공통 실패 로그](https://github.com/Team-Proov/Proov-Server/blob/e83671e84586b0f82472e3a2699c7d78df8879d6/src/main/kotlin/proov/global/exception/GlobalExceptionHandler.kt)
