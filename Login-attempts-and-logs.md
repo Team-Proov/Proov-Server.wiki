@@ -47,7 +47,7 @@ loginToken과 nonce는 서로 다른 난수이며 기본 유효기간은 5분이
 
 ## 로그는 어디에 남기나
 
-소셜 로그인 API, 회원가입 API, 토큰 재발급 API와 로그아웃 API의 성공을 서비스 트랜잭션이 끝난 뒤 기록한다. 회원탈퇴 API의 성공 로그는 PR #16에서 추가된다. 이벤트 이름과 결과, 필요한 제공자 정보만 남기고 회원 IDX와 소셜 ID는 제외했다. 실패는 공통 예외 응답을 만드는 경계에서 한 번 기록한다.
+소셜 로그인 API, 회원가입 API, 토큰 재발급 API와 로그아웃 API의 성공을 서비스 트랜잭션이 끝난 뒤 기록한다. 로그아웃의 성공은 요청 처리를 마쳤다는 뜻이다. 이미 폐기됐거나 저장소에 없는 Refresh Token도 같은 200을 반환하므로 이 로그만으로 세션이 새로 폐기됐는지는 알 수 없다. 회원탈퇴 API의 성공 로그는 PR #16에서 추가된다. 이벤트 이름과 결과, 필요한 제공자 정보만 남기고 회원 IDX와 소셜 ID는 제외했다. 실패는 공통 예외 응답을 만드는 경계에서 한 번 기록한다.
 
 | 남기는 값 | 용도 |
 | --- | --- |
@@ -69,6 +69,6 @@ ID 토큰, Access Token, loginToken과 nonce 원문은 기록하지 않는다. �
 
 ### 코드
 
-- [로그인 시도 발급과 사용 처리](https://github.com/Team-Proov/Proov-Server/blob/9e90ea1de93f3107972d2cc571d321b64884fbd0/src/main/kotlin/proov/domain/auth/service/LoginChallengeService.kt)
-- [소셜 토큰의 nonce 대조](https://github.com/Team-Proov/Proov-Server/blob/9e90ea1de93f3107972d2cc571d321b64884fbd0/src/main/kotlin/proov/domain/auth/oidc/SocialTokenVerifier.kt)
-- [공통 실패 로그](https://github.com/Team-Proov/Proov-Server/blob/9e90ea1de93f3107972d2cc571d321b64884fbd0/src/main/kotlin/proov/global/exception/GlobalExceptionHandler.kt)
+- [로그인 시도 발급과 사용 처리](https://github.com/Team-Proov/Proov-Server/blob/12adf27a0fc3a110b621a79ced0d6bc3cab76c5e/src/main/kotlin/proov/domain/auth/service/LoginChallengeService.kt)
+- [소셜 토큰의 nonce 대조](https://github.com/Team-Proov/Proov-Server/blob/12adf27a0fc3a110b621a79ced0d6bc3cab76c5e/src/main/kotlin/proov/domain/auth/oidc/SocialTokenVerifier.kt)
+- [공통 실패 로그](https://github.com/Team-Proov/Proov-Server/blob/12adf27a0fc3a110b621a79ced0d6bc3cab76c5e/src/main/kotlin/proov/global/exception/GlobalExceptionHandler.kt)

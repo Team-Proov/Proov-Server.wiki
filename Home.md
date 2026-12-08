@@ -128,29 +128,41 @@ PR #15에서는 신규 계정의 시도 소비와 회원 저장을 같은 트랜
 
 ## 토큰 재발급 API와 로그아웃 API
 
-| 토큰 | 용도 | 기본 유효기간 |
+PR #14부터 로그인과 회원가입이 완료되면 Access Token과 Refresh Token을 함께 발급한다. 로그인할 때마다 새 세션이 생긴다. 같은 로그인에서 회전한 Refresh Token은 DB에서 같은 `familyId`를 가지며, 그 세션에서 발급한 Access JWT의 `sid`도 같은 값이다.
+
+| 토큰 | 용도 | 기본 만료 시각 |
 | --- | --- | --- |
-| Access JWT | 로그인한 회원의 API 요청 | 30분 |
-| Refresh Token | 로그인 토큰 재발급 | 30일 |
+| Access JWT | 회원 인증이 필요한 API 호출 | 발급 후 30분과 세션 만료 시각 중 더 이른 때 |
+| Refresh Token | 토큰 재발급 및 해당 세션 로그아웃 | 로그인 또는 회원가입으로 세션을 처음 발급한 때부터 30일 |
 
-가입 PR #13은 Access Token까지만 발급한다. Refresh Token과 아래 세션 처리는 PR #14에서 추가한다.
+재발급해도 세션의 최초 만료 시각은 유지된다. 예를 들어 29일째에 회전하면 새 Refresh Token도 약 하루 뒤 만료된다.
 
-`POST /api/v1/auth/refresh`에 가장 최근 Refresh Token을 보낸다. Refresh Token은 난수이며 DB에는 SHA-256 해시만 저장한다. PostgreSQL을 사용해 이전 토큰 소비와 새 토큰 저장을 한 트랜잭션으로 처리한다. 회원 행 다음 토큰 행 순서로 잠근다.
+### 토큰 재발급
 
-| 요청 | 결과 |
+앱은 `POST /api/v1/auth/refresh`의 JSON 본문에 최신 Refresh Token을 보낸다. 서버는 SHA-256 해시로 회원 ID를 찾고 회원 행과 토큰 행을 차례로 잠근다. 이전 토큰의 사용 처리와 새 토큰 저장을 한 트랜잭션으로 커밋한다.
+
+| 제출한 Refresh Token 상태 | 응답과 처리 |
 | --- | --- |
-| 정상 갱신 | 새 Access Token과 Refresh Token |
-| 회전 후 10초 안의 중복 | 409 REFRESH_TOKEN_RACE |
-| 유예 이후 이전 토큰 재사용 | 세션 폐기 후 401 REFRESH_TOKEN_REUSED |
+| 미사용이고 세션 만료까지 60초 이상 남음 | 200. 새 Access Token과 Refresh Token을 반환한다. 남은 시간이 정확히 60초여도 회전할 수 있다. |
+| 미사용이고 세션 만료까지 60초 미만 남음 | `401 REFRESH_TOKEN_INVALID`. 토큰을 소비하거나 세션을 폐기하지 않는다. 앱에서 새 로그인을 시작한다. |
+| 사용한 토큰을 기본 유예 시간 10초가 지나기 전에 다시 제출 | `409 REFRESH_TOKEN_RACE`. 세션을 유지한다. |
+| 사용한 토큰을 유예 시간 이후에 다시 제출했고 세션이 아직 유효함 | 세션을 폐기하고 커밋한 뒤 `401 REFRESH_TOKEN_REUSED`를 반환한다. |
+| 모르는 값, 만료 또는 이미 폐기된 토큰 | `401 REFRESH_TOKEN_INVALID`. |
 
-앱은 동시에 여러 갱신을 보내지 말고 한 결과를 공유해야 한다. 409는 새 토큰을 다시 돌려주는 응답이 아니다. 성공 응답 자체가 유실되면 재로그인이 필요할 수 있다. 재사용에 따른 폐기는 먼저 커밋하고 오류로 응답해 롤백되지 않게 한다. [토큰 회전 기준](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14)
+재사용 유예 시간은 서비스 호출 전에 기록한 요청 시각으로 판단한다. 먼저 도착한 요청 때문에 DB 잠금을 기다려도 그 대기 시간은 유예 판정에 더하지 않는다. 앱은 동시에 시작된 갱신 요청 사이에서 성공 응답을 공유해야 한다. 서버에는 해시만 저장하므로 409 응답에서 새 토큰 원문을 다시 받을 수 없다. [토큰 회전 기준](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14)
 
-`POST /api/v1/auth/logout`은 현재 세션만 폐기한다. 다른 기기 로그인은 유지한다. 이후 API 요청은 JWT의 sid로 활성 세션을 조회하므로 만료 전 Access Token도 거절된다. 즉시 폐기를 반영하는 대신 인증 요청마다 DB 조회 한 번이 추가된다.
+### 로그아웃
 
 ```http
-GET /api/v1/users/me
-Authorization: Bearer <proov-access-token>
+POST /api/v1/auth/logout
+Content-Type: application/json
+
+{"refreshToken": "<로그인 또는 재발급 때 받은 Refresh Token>"}
 ```
+
+로그아웃할 세션은 JSON 본문의 `refreshToken`으로 정한다. Access Token이 만료돼도 요청할 수 있고, 함께 보낸 Bearer 헤더는 무시한다. 최신 토큰과 회전에 이미 사용한 이전 토큰 모두 같은 세션을 폐기할 수 있다. 다른 기기의 로그인은 유지된다.
+
+유효한 형식으로 요청하면 로그아웃을 반복하거나 서버에 없는 토큰을 보냈을 때도 200을 반환한다. 필드가 없거나 공백뿐이거나 128자를 넘으면 400, 저장소 장애로 처리할 수 없으면 503이다. 보호 API는 Access JWT의 `sid`로 활성 세션을 확인하므로 로그아웃이 커밋된 뒤에는 그 세션에서 발급한 JWT의 만료 전에도 접근을 거절한다.
 
 ## 회원탈퇴 API와 소셜 연결 해제
 
