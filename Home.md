@@ -121,7 +121,7 @@ User.create는 객체 생성이지 DB 저장이 아니다. Hibernate가 저장�
 
 PR #15에서는 신규 계정의 시도 소비와 회원 저장을 같은 트랜잭션으로 처리한다. 닉네임 오류나 롤백이 발생하면 같은 소셜 인증 정보로 수정해 재시도할 수 있다. 원본 소셜 ID 토큰이나 로그인 시도가 만료되면 소셜 로그인부터 다시 진행해야 한다. Apple 인가 코드는 일회용이므로 코드 교환 이후 저장이 실패했다면 새 코드를 받아야 할 수 있다.
 
-닉네임은 앞뒤 공백을 제거하고 연속된 중간 공백을 하나로 합친 뒤 1~15자(유니코드 코드 포인트)인지 확인한다. 특수문자는 허용하고 이모지와 제어 문자는 거절한다. 욕설 목록이나 예약어 필터는 두지 않았다. 엔티티 PR에서는 `UserNickname.of`가 입력 하나에서 표시할 이름(NFC)과 중복 비교 키(NFKC, 소문자)를 함께 만든다. [엔티티 PR #17](https://github.com/Team-Proov/Proov-Server/pull/17)
+닉네임은 앞뒤 공백을 제거하고 연속된 중간 공백을 하나로 합친 뒤 1~15자(유니코드 코드 포인트)인지 확인한다. 특수문자는 허용하고 이모지와 제어 문자는 거절한다. 욕설 목록이나 예약어 필터는 두지 않았다. 엔티티 PR에서는 `UserNickname`이 입력 하나에서 표시할 이름(NFC)과 중복 비교 키(NFKC, 소문자)를 함께 만든다. [엔티티 PR #17](https://github.com/Team-Proov/Proov-Server/pull/17)
 
 `UserService`는 비교 키로 이미 사용 중인 닉네임을 조회한다. 여러 요청이 같은 이름으로 동시에 가입하거나 수정하면 DB의 유니크 제약이 중복을 막는다. 이 제약에 걸린 요청은 롤백 후 409를 받는다. 회원 IDX는 TSID varchar(13)이다.
 
@@ -227,7 +227,7 @@ PR #18은 회원탈퇴 시 모임 참여를 해제한다. 모임장이 회원탈
 | 사진 저장 | [S3 사진 업로드 #27](https://github.com/Team-Proov/Proov-Server/pull/27), [비공개 사진 첨부, 조회와 만료 정리 #44](https://github.com/Team-Proov/Proov-Server/pull/44) |
 | 개발 환경 | [개발 하네스 #19](https://github.com/Team-Proov/Proov-Server/pull/19), [PR 자동 검증과 서버 이미지 배포 구성 #24](https://github.com/Team-Proov/Proov-Server/pull/24) |
 
-모임 초대 코드는 영문 대문자 A–Z와 숫자 0–9로 이루어진 8자리다. 모임장이 멤버를 내보내면 모임의 초대 코드가 교체된다. 이전에 공유한 코드로는 누구도 모임을 미리 보거나 가입할 수 없고, 남아 있는 멤버는 모임에서 새 코드를 확인할 수 있다. 멤버가 스스로 나가면 현재 코드를 계속 쓴다. [모임 가입 PR #18](https://github.com/Team-Proov/Proov-Server/pull/18), [모임 관리 PR #45](https://github.com/Team-Proov/Proov-Server/pull/45)
+모임 초대 코드는 영문 대문자 A–Z와 숫자 0–9로 이루어진 8자리다. 모임장이 멤버를 내보내면 모임의 초대 코드가 교체된다. 이전에 공유한 코드로는 누구도 모임을 미리 보거나 가입할 수 없고, 남아 있는 멤버는 모임에서 새 코드를 확인할 수 있다. 멤버가 스스로 나가면 현재 코드를 계속 쓴다. 내보낸 멤버가 새 코드를 받았을 때의 재가입 정책은 논의 중이다. [모임 가입 PR #18](https://github.com/Team-Proov/Proov-Server/pull/18), [모임 관리 PR #45](https://github.com/Team-Proov/Proov-Server/pull/45)
 
 알림은 후속 개발로 보류했다. AI 기능은 현재 확인된 구현 PR이 없다.
 
