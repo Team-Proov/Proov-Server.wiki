@@ -2,6 +2,8 @@
 
 [소셜 로그인 API (#12)](https://github.com/Team-Proov/Proov-Server/pull/12)는 앱이 보낸 ID 토큰을 검증한다. 열린 [PR #15](https://github.com/Team-Proov/Proov-Server/pull/15)에서는 로그인 시작 API를 추가해 로그인 시도와 ID 토큰의 nonce를 대조하고 인증 처리 결과를 기록한다. 검증 요구사항은 [이슈 #5](https://github.com/Team-Proov/Proov-Server/issues/5)에 정리되어 있다.
 
+로그인 시작은 #15의 `POST /api/v1/auth/login/start`에서 처리한다. 아래 가입 단계는 #40 반영 후 앱이 사용할 `POST /api/v1/users`를 기준으로 한다. 현재 `develop`의 `POST /api/v1/auth/sign-up`과 `POST /api/v1/auth/signup`도 #40에서 호환 경로로 유지한다. [로그인 시작 #15](https://github.com/Team-Proov/Proov-Server/pull/15), [회원가입 경로 #40](https://github.com/Team-Proov/Proov-Server/pull/40)
+
 ## nonce를 붙이는 순서
 
 nonce는 이번 로그인 요청을 구분하는 난수다. 서명이 유효한 예전 ID 토큰을 다시 제출하는 것과 이번 로그인 결과를 구분하기 위해 사용한다.
@@ -13,7 +15,7 @@ sequenceDiagram
     participant API as Proov 백엔드
     participant DB as PostgreSQL
 
-    App->>API: POST /api/v1/auth/challenges, provider
+    App->>API: POST /api/v1/auth/login/start, provider
     API->>DB: loginToken 해시와 nonce 해시, 만료 시각 저장
     API-->>App: loginToken, nonce, expiresAt
     App->>Social: SDK 로그인 요청에 nonce 포함
@@ -29,7 +31,7 @@ sequenceDiagram
         API-->>App: 로그인 토큰
     else 신규 계정
         API-->>App: isCompletedSignUp=false만 반환
-        App->>API: POST /api/v1/auth/signup, 원본 ID 토큰과 loginToken, 닉네임
+        App->>API: POST /api/v1/users, 원본 ID 토큰과 loginToken, 닉네임
         API->>API: 원본 ID 토큰과 같은 시도의 nonce 재검증
         API->>DB: 시도 사용 처리와 회원 INSERT를 같은 트랜잭션으로 처리
         API->>DB: 토큰 발급까지 성공하면 커밋

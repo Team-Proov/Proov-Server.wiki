@@ -1,16 +1,15 @@
 # 로그인과 회원 관리
 
-`develop`에는 [소셜 로그인 API와 JWT 인증 (#12)](https://github.com/Team-Proov/Proov-Server/pull/12), [회원가입 API 및 프로필 조회 API (#13)](https://github.com/Team-Proov/Proov-Server/pull/13)가 반영되어 있다.
+`develop`에는 소셜 로그인과 JWT 인증, 회원가입과 내 프로필 조회, 토큰 재발급과 로그아웃이 반영되어 있다. [소셜 로그인 #12](https://github.com/Team-Proov/Proov-Server/pull/12), [회원가입과 내 프로필 조회 #13](https://github.com/Team-Proov/Proov-Server/pull/13), [토큰 재발급과 로그아웃 #14](https://github.com/Team-Proov/Proov-Server/pull/14)
 
 다음 변경은 열린 PR에서 검토한다.
 
-- [토큰 재발급 API 및 로그아웃 API (#14)](https://github.com/Team-Proov/Proov-Server/pull/14)
 - [로그인 시작 API와 nonce 검증 및 인증 로그 (#15)](https://github.com/Team-Proov/Proov-Server/pull/15)
 - [회원탈퇴 API와 소셜 연결 해제 (#16)](https://github.com/Team-Proov/Proov-Server/pull/16)
 - [모임과 공약 및 실천 인증 도메인 엔티티 설계 (#17)](https://github.com/Team-Proov/Proov-Server/pull/17)
 - [모임 생성 API, 초대 코드 조회 API 및 모임 가입 API (#18)](https://github.com/Team-Proov/Proov-Server/pull/18)
 
-아래 설명은 다섯 PR이 모두 반영된 상태를 기준으로 한다. 로그인 시도 발급과 nonce 검증은 PR #15, 회원탈퇴 API와 소셜 연결 해제는 PR #16, 회원탈퇴 시 모임 참여 해제는 PR #18에서 추가한다.
+아래 흐름도는 로그인 시작과 nonce 검증(#15), 회원탈퇴와 소셜 연결 해제(#16), 탈퇴 시 모임 참여 해제(#18)를 포함한다. 가입 흐름도는 #40에서 추가한 앱 경로와 컨트롤러를 기준으로 한다. [회원가입 경로 변경 #40](https://github.com/Team-Proov/Proov-Server/pull/40)
 
 - [기본 로그인과 JWT, JWK, TokenDto 예시](https://github.com/Team-Proov/Proov-Server/wiki/Social-login-flow)
 - [401과 403 처리](https://github.com/Team-Proov/Proov-Server/wiki/Authentication-errors)
@@ -22,11 +21,11 @@
 
 ## 로그인 시작 API와 소셜 로그인 API
 
-1. 앱이 `POST /api/v1/auth/challenges`에 provider를 보낸다.
+1. 앱이 `POST /api/v1/auth/login/start`에 provider를 보낸다.
 2. 서버가 loginToken, nonce, expiresAt을 돌려준다. 기본 5분간 유효하다.
 3. 앱이 받은 nonce를 소셜 SDK의 로그인 요청에 그대로 넣는다. SDK는 로그인 화면 호출과 결과 수신을 돕는 도구다.
 4. 사용자가 제공자 화면에서 로그인하면 SDK가 ID 토큰을 앱에 전달한다.
-5. 앱이 provider, idToken, loginToken을 Proov에 보낸다. Apple은 authorizationCode도 보낸다.
+5. 앱이 provider, idToken, loginToken을 Proov에 보낸다. #16 반영 후 Apple은 authorizationCode도 보낸다.
 
 ```http
 POST /api/v1/auth/login
@@ -41,7 +40,7 @@ Content-Type: application/json
 }
 ```
 
-provider는 APPLE, KAKAO, GOOGLE이며 대소문자를 구분하지 않는다. SDK가 Proov API까지 대신 호출하지는 않는다. 앱에서 위 요청을 구현해야 한다. PR #15 전에는 challenges와 loginToken을 사용하지 않는다.
+provider는 APPLE, KAKAO, GOOGLE이며 대소문자를 구분하지 않는다. SDK가 Proov API까지 대신 호출하지는 않는다. 앱에서 위 요청을 구현해야 한다. 로그인 시작과 loginToken은 PR #15 반영 후 사용한다.
 
 ## 서버가 받았을 때
 
@@ -52,7 +51,7 @@ flowchart TD
     facade --> verifier["SocialTokenVerifier → JwtDecoder: 서명, 발급자, Client ID, 만료와 nonce 확인"]
     provider["OidcProvider: 공개키 URL과 발급자. OAuthProperties: 우리 Client ID"] -.-> verifier
     verifier --> account["VerifiedSocialAccount: 검증한 provider, socialId, clientId. 메모리 전용"]
-    account --> identity["AuthFacade → SignupIdentity: 회원 처리에 필요한 계정 정보. 메모리 전용"]
+    account --> identity["AuthFacade → SignUpIdentity: 회원 처리에 필요한 계정 정보. 메모리 전용"]
     identity --> registered{"AuthService: 기존 회원인가?"}
     registered -->|"아니요"| pending["isCompletedSignUp=false만 반환. User와 가입 토큰을 만들지 않음"]
     pending --> profile["앱: 원본 소셜 인증 정보를 보관하고 닉네임 입력"]
@@ -62,7 +61,7 @@ flowchart TD
     tokens --> response["커밋 성공 후 앱에 로그인 완료 응답"]
 ```
 
-원본 ID 토큰은 LoginRequest.idToken의 문자열로 받는다. SocialTokenVerifier가 공개키로 서명을 검증하고 필수 클레임을 확인한 뒤 VerifiedSocialAccount를 반환한다. AuthFacade는 회원 처리에 필요한 계정 정보를 SignupIdentity로 묶어 AuthService에 넘긴다. 이 두 객체는 DB 엔티티가 아니고 토큰 원문도 담지 않는다.
+원본 ID 토큰은 LoginRequest.idToken의 문자열로 받는다. SocialTokenVerifier가 공개키로 서명을 검증하고 필수 클레임을 확인한 뒤 VerifiedSocialAccount를 반환한다. AuthFacade는 회원 처리에 필요한 계정 정보를 SignUpIdentity로 묶어 AuthService에 넘긴다. 이 두 객체는 DB 엔티티가 아니고 토큰 원문도 담지 않는다.
 
 신규 계정은 회원을 생성하지 않는다. 프로필 화면으로 이동할 수 있도록 false만 돌려주며 같은 로그인 시도는 가입 때까지 유지한다. 기존 회원만 시도를 별도 트랜잭션에서 소비하고 로그인한다. 검증 도중 만료되거나 이미 사용한 시도는 거절한다.
 
@@ -79,7 +78,7 @@ PR #14는 기존 회원의 세션을 저장하고 PR #15는 로그인 시도 해
 
 ## 회원가입 API
 
-앱은 `POST /api/v1/auth/signup`에 provider, 원본 idToken, nickname을 보낸다. PR #15부터 loginToken도 보내며 Apple은 authorizationCode가 필요하다. 별도 가입 JWT와 가입 대기 Redis는 사용하지 않는다.
+현재 `develop`에서 앱은 `POST /api/v1/auth/sign-up` 또는 `POST /api/v1/auth/signup`에 provider, 원본 idToken, nickname을 보낸다. #40 반영 후 새 앱의 권장 경로는 `POST /api/v1/users`다. 기존 두 경로도 같은 `UserController.signUp`에서 처리한다. #15는 loginToken을 추가하고 #16은 Apple 회원가입에 authorizationCode를 추가한다. [회원가입 경로 #40](https://github.com/Team-Proov/Proov-Server/pull/40), [로그인 시도 #15](https://github.com/Team-Proov/Proov-Server/pull/15), [Apple 자격 증명 #16](https://github.com/Team-Proov/Proov-Server/pull/16)
 
 ```json
 {
@@ -92,19 +91,19 @@ PR #14는 기존 회원의 세션을 저장하고 PR #15는 로그인 시도 해
 
 ```mermaid
 flowchart TD
-    request["AuthController: JSON을 SignupRequest로 읽고 SignupCommand 생성"] --> verify["AuthFacade → SocialTokenVerifier: 원본 ID 토큰 다시 검증"]
+    request["UserController.signUp에서 SignUpRequest를 SignUpCommand로 변환"] --> verify["AuthFacade → SocialTokenVerifier: 원본 ID 토큰 다시 검증"]
     verify --> account["VerifiedSocialAccount 생성. 메모리 전용"]
-    account --> identity["AuthFacade → SignupIdentity.of: 검증한 계정을 서비스에 전달. 메모리 전용"]
+    account --> identity["AuthFacade → SignUpIdentity.of: 검증한 계정을 서비스에 전달. 메모리 전용"]
     identity --> apple["Apple이면 이 시점에 처음 코드 교환. 원래 계정과 앱 대상 대조"]
     apple --> service
-    subgraph transaction ["AuthService.signup 트랜잭션 내부: 아직 커밋 전"]
+    subgraph transaction ["AuthService.signUp 트랜잭션 내부"]
         service["로그인 시도 사용 처리와 닉네임 검사"] --> user["1. User.create: 메모리에 새 User 생성. 아직 IDX 없음"]
         user --> persist["2. saveAndFlush의 save: Hibernate가 13자리 TSID 할당"]
         persist --> insert["3. flush: users에 INSERT 실행. 중복 제약 검사"]
-        insert --> token["4. 회원 IDX로 우리 로그인 토큰 발급. 후속 PR에서는 세션도 저장"]
+        insert --> token["4. 회원 IDX로 Access Token과 Refresh Token을 발급하고 세션 저장"]
     end
     token --> commit["5. Spring 트랜잭션 프록시: 서비스 호출 종료 과정에서 COMMIT. 가입 확정"]
-    commit --> response["6. AuthController: 201 Created 응답"]
+    commit --> response["6. UserController가 201 Created 응답"]
     insert -->|"중복 오류: 롤백 후 409"| error["공통 오류 응답"]
     token -->|"발급 실패: INSERT도 롤백"| error
 ```
@@ -115,9 +114,9 @@ User.create는 객체 생성이지 DB 저장이 아니다. Hibernate가 저장�
 | --- | --- | --- |
 | idToken: String | 앱 요청에서 받아 소셜 서명 검증에 사용 | 원문 저장 안 함 |
 | VerifiedSocialAccount | 검증기가 반환하고 AuthFacade가 사용 | 메모리 전용 |
-| SignupIdentity | AuthFacade가 만들어 AuthService에 전달 | 메모리 전용 |
+| SignUpIdentity | AuthFacade가 만들어 AuthService에 전달 | 메모리 전용 |
 | User | 닉네임 검사 후 User.create에서 생성 | saveAndFlush에서 INSERT, 커밋 후 확정 |
-| 로그인 시도 | PR #15의 challenges에서 생성 | 난수 원문 대신 해시와 만료 시각 저장 |
+| 로그인 시도 | PR #15의 로그인 시작 API에서 생성 | 난수 원문 대신 해시와 만료 시각 저장 |
 | 우리 Refresh Token | PR #14부터 로그인과 가입에 발급 | 원문 대신 해시 저장 |
 
 PR #15에서는 신규 계정의 시도 소비와 회원 저장을 같은 트랜잭션으로 처리한다. 닉네임 오류나 롤백이 발생하면 같은 소셜 인증 정보로 수정해 재시도할 수 있다. 원본 소셜 ID 토큰이나 로그인 시도가 만료되면 소셜 로그인부터 다시 진행해야 한다. Apple 인가 코드는 일회용이므로 코드 교환 이후 저장이 실패했다면 새 코드를 받아야 할 수 있다.
@@ -209,7 +208,7 @@ sequenceDiagram
 | MANUAL_REQUIRED | 자동 처리를 멈추고 수동 확인 필요 |
 | NOT_REQUIRED | 현재 Google ID 토큰 전용 경로로 해제 작업 없음 |
 
-PR #18까지 적용하면 탈퇴 시 모임 참여도 해제한다. 방장이 탈퇴하면 소유 모임을 종료해 방장이 없는 모임을 남기지 않는다. 모임 나가기 API와 모임 종료 API는 후속 개발이다.
+PR #18은 회원탈퇴 시 모임 참여를 해제한다. 모임장이 회원탈퇴하면 소유한 모임을 종료한다. 모임장에게는 모임 종료와 참여자 내보내기 권한이 있고 일반 참여자는 스스로 나갈 수 있다. 별도로 나가기와 종료를 요청하는 API는 #45에서 검토 중이다. [모임 참여 #18](https://github.com/Team-Proov/Proov-Server/pull/18), [모임 관리 #45](https://github.com/Team-Proov/Proov-Server/pull/45)
 
 ## 검증과 남은 범위
 
@@ -217,7 +216,18 @@ PR #18까지 적용하면 탈퇴 시 모임 참여도 해제한다. 방장이 �
 
 엔티티 테스트에서는 UTC 저장과 조회, TSID, 물리 FK 부재, 논리 참조 인덱스, 부분 유니크 제약과 실행 계획을 확인했다. API 테스트에서는 동시 가입과 재발급, 탈퇴 후 접근 차단, 모임 정원과 중복 가입, nonce 재사용과 로그 비밀값 제외를 확인했다. 별도로 로컬 서버에 HTTP 요청 26건을 보내 회원가입부터 모임 가입, 재발급, 로그아웃과 탈퇴 후 토큰 거절까지 확인했다. 운영 부하 테스트나 실계정 SDK 검증을 뜻하지 않는다.
 
-모임 목록 조회 API, 모임 상세 조회 API, 모임 수정 API, 모임 종료 API, 멤버 내보내기 API는 후속 개발 범위에 있다. 공약 API, 텍스트 인증 API, 응원 API, 홈 집계 API, 캘린더 집계 API와 프로필 수정 API도 이 범위에 포함된다. 사진 업로드와 알림, AI는 현재 범위에서 제외했다. 개발 하네스 적용은 [이슈 #9](https://github.com/Team-Proov/Proov-Server/issues/9)에서 추적한다.
+다음 기능은 구현 PR이 열려 있어 `develop` 반영 전이다.
+
+| 기능 | 검토 중인 PR |
+| --- | --- |
+| 회원가입과 프로필 | [가입용 닉네임 추천 #35](https://github.com/Team-Proov/Proov-Server/pull/35), [회원가입 경로와 닉네임 수정 #40](https://github.com/Team-Proov/Proov-Server/pull/40), [프로필 사진 변경과 기본 이미지 복귀 #48](https://github.com/Team-Proov/Proov-Server/pull/48), [마이페이지 연속 인증 일수 #49](https://github.com/Team-Proov/Proov-Server/pull/49) |
+| 모임 | [도메인 엔티티 #17](https://github.com/Team-Proov/Proov-Server/pull/17), [생성, 초대 코드와 가입 #18](https://github.com/Team-Proov/Proov-Server/pull/18), [목록과 상세 #25](https://github.com/Team-Proov/Proov-Server/pull/25), [정보 수정, 종료, 내보내기와 나가기 #45](https://github.com/Team-Proov/Proov-Server/pull/45), [모임 대표 사진 #51](https://github.com/Team-Proov/Proov-Server/pull/51) |
+| 공약과 인증 | [공약 생성, 상세, 수정과 삭제 #26](https://github.com/Team-Proov/Proov-Server/pull/26), [인증 등록과 기록 조회 #31](https://github.com/Team-Proov/Proov-Server/pull/31), [사진 인증 #47](https://github.com/Team-Proov/Proov-Server/pull/47), [인증 완료 결과와 상세 조회 #50](https://github.com/Team-Proov/Proov-Server/pull/50) |
+| 응원과 홈 | [응원 보내기와 조회 #32](https://github.com/Team-Proov/Proov-Server/pull/32), [홈 조회와 주간 캘린더 #33](https://github.com/Team-Proov/Proov-Server/pull/33) |
+| 사진 저장 | [S3 사진 업로드 #27](https://github.com/Team-Proov/Proov-Server/pull/27), [비공개 사진 첨부, 조회와 만료 정리 #44](https://github.com/Team-Proov/Proov-Server/pull/44) |
+| 개발 환경 | [개발 하네스 #19](https://github.com/Team-Proov/Proov-Server/pull/19), [PR 자동 검증과 서버 이미지 배포 구성 #24](https://github.com/Team-Proov/Proov-Server/pull/24) |
+
+알림은 후속 개발로 보류했다. AI 기능은 현재 확인된 구현 PR이 없다.
 
 저장소에 스키마 마이그레이션 파일이 없다. 기본 DDL은 validate이므로 배포 전 스키마 적용이 필요하다. 실제 키 발급과 배포는 보류 상태다.
 
@@ -227,7 +237,7 @@ PR #18까지 적용하면 탈퇴 시 모임 참여도 해제한다. 방장이 �
 | --- | --- |
 | Google | Cloud 프로젝트, 동의 화면, OAuth Client, Android와 iOS 플랫폼 등록 |
 | Kakao | Developers 앱, 플랫폼 설정, 카카오 로그인과 OpenID Connect 활성화 |
-| Apple | 개발자 팀, App ID와 Bundle ID, Sign in with Apple 설정. 웹 로그인은 Services ID와 도메인, 반환 URL 추가 |
+| Apple | iOS 앱의 개발자 팀, App ID와 Bundle ID, Sign in with Apple 설정 |
 
 Client ID는 앱 식별자다. Client Secret이나 Proov의 JWT 서명키와는 다르다. 서버에는 실제 앱이 받는 ID 토큰의 `aud`에 해당하는 ID만 허용한다.
 
