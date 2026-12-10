@@ -227,7 +227,7 @@ PR #18은 회원탈퇴 시 모임 참여를 해제한다. 모임장이 회원탈
 | 사진 저장 | [S3 사진 업로드 #27](https://github.com/Team-Proov/Proov-Server/pull/27), [비공개 사진 첨부, 조회와 만료 정리 #44](https://github.com/Team-Proov/Proov-Server/pull/44) |
 | 개발 환경 | [개발 하네스 #19](https://github.com/Team-Proov/Proov-Server/pull/19), [PR 자동 검증과 서버 이미지 배포 구성 #24](https://github.com/Team-Proov/Proov-Server/pull/24) |
 
-모임 초대 코드는 영문 대문자 A–Z와 숫자 0–9로 이루어진 8자리다. 모임장이 멤버를 내보내면 모임의 초대 코드가 교체된다. 이전에 공유한 코드로는 누구도 모임을 미리 보거나 가입할 수 없고, 남아 있는 멤버는 모임에서 새 코드를 확인할 수 있다. 멤버가 스스로 나가면 현재 코드를 계속 쓴다. 내보낸 멤버가 새 코드를 받았을 때의 재가입 정책은 논의 중이다. [모임 가입 PR #18](https://github.com/Team-Proov/Proov-Server/pull/18), [모임 관리 PR #45](https://github.com/Team-Proov/Proov-Server/pull/45)
+모임 초대 코드는 영문 대문자 A–Z와 숫자 0–9로 이루어진 8자리다. 모임장이 멤버를 내보내면 모임의 초대 코드가 교체된다. 이전에 공유한 코드로는 누구도 모임을 미리 보거나 가입할 수 없고, 남아 있는 멤버는 모임에서 새 코드를 확인할 수 있다. 멤버가 스스로 나가면 현재 코드를 계속 쓴다. 내보낸 멤버도 새 코드를 받으면 새 참여자로 다시 가입할 수 있다. 이전에 만든 공약과 인증 기록은 복구되지 않는다. [모임 가입 PR #18](https://github.com/Team-Proov/Proov-Server/pull/18), [모임 관리 PR #45](https://github.com/Team-Proov/Proov-Server/pull/45)
 
 알림은 후속 개발로 보류했다. AI 기능은 현재 확인된 구현 PR이 없다.
 
