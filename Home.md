@@ -1,4 +1,8 @@
-# 로그인과 회원 관리
+# Proov 서버
+
+[iOS 화면별 조회 API](https://github.com/Team-Proov/Proov-Server/wiki/iOS-screen-queries)에서 앱 화면별 경로, 응답에 담긴 값과 구현 PR을 확인할 수 있다.
+
+## 로그인과 회원 관리
 
 `develop`에는 소셜 로그인과 JWT 인증, 회원가입과 내 프로필 조회, 토큰 재발급과 로그아웃이 반영되어 있다. [소셜 로그인 #12](https://github.com/Team-Proov/Proov-Server/pull/12), [회원가입과 내 프로필 조회 #13](https://github.com/Team-Proov/Proov-Server/pull/13), [토큰 재발급과 로그아웃 #14](https://github.com/Team-Proov/Proov-Server/pull/14)
 
@@ -97,7 +101,7 @@ flowchart TD
     identity --> apple["Apple이면 이 시점에 처음 코드 교환. 원래 계정과 앱 대상 대조"]
     apple --> service
     subgraph transaction ["AuthService.signUp 트랜잭션 내부"]
-        service["로그인 시도 사용 처리와 닉네임 검사"] --> user["1. User.create: 메모리에 새 User 생성. 아직 IDX 없음"]
+        service["로그인 시도 사용 처리와 닉네임 검사"] --> user["1. UserService.register에서 User 생성. 아직 IDX 없음"]
         user --> persist["2. saveAndFlush의 save: Hibernate가 13자리 TSID 할당"]
         persist --> insert["3. flush: users에 INSERT 실행. 중복 제약 검사"]
         insert --> token["4. 회원 IDX로 Access Token과 Refresh Token을 발급하고 세션 저장"]
@@ -108,14 +112,14 @@ flowchart TD
     token -->|"발급 실패: INSERT도 롤백"| error
 ```
 
-User.create는 객체 생성이지 DB 저장이 아니다. Hibernate가 저장을 처리할 때 TSID를 할당하고 flush가 INSERT를 보낸다. saveAndFlush가 반환되어도 트랜잭션은 아직 끝나지 않았으므로 이후 토큰 발급에 실패하면 회원도 롤백된다. 커밋에 성공해야 앱에 201 응답을 보낸다.
+엔티티 PR을 반영하면 UserService.register가 닉네임 원문으로 User를 생성한다. 이 시점에는 메모리에만 존재한다. Hibernate가 저장을 처리할 때 TSID를 할당하고 flush가 INSERT를 보낸다. saveAndFlush가 반환되어도 트랜잭션은 아직 끝나지 않았으므로 이후 토큰 발급에 실패하면 회원도 롤백된다. 커밋에 성공해야 앱에 201 응답을 보낸다.
 
 | 객체 또는 값 | 생성 시점과 사용처 | DB 저장 여부 |
 | --- | --- | --- |
 | idToken: String | 앱 요청에서 받아 소셜 서명 검증에 사용 | 원문 저장 안 함 |
 | VerifiedSocialAccount | 검증기가 반환하고 AuthFacade가 사용 | 메모리 전용 |
 | SignUpIdentity | AuthFacade가 만들어 AuthService에 전달 | 메모리 전용 |
-| User | 닉네임 검사 후 User.create에서 생성 | saveAndFlush에서 INSERT, 커밋 후 확정 |
+| User | UserService.register에서 닉네임 원문으로 생성 | saveAndFlush에서 INSERT, 커밋 후 확정 |
 | 로그인 시도 | PR #15의 로그인 시작 API에서 생성 | 난수 원문 대신 해시와 만료 시각 저장 |
 | 우리 Refresh Token | PR #14부터 로그인과 가입에 발급 | 원문 대신 해시 저장 |
 
