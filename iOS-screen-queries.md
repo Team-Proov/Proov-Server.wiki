@@ -15,4 +15,6 @@
 | 응원과 마이페이지 | 해당 공약에 내가 직접 보낸 응원, 내가 받은 응원, 현재와 최고 연속 인증 일수 | `GET /promises/{promiseId}/cheers/me`, `GET /users/me/cheers`, `GET /users/me/summary` [#32](https://github.com/Team-Proov/Proov-Server/pull/32), [#49](https://github.com/Team-Proov/Proov-Server/pull/49) |
 | 내 프로필과 닉네임 수정 | 현재 닉네임과 프로필 사진, 본인의 현재 이름을 고려한 사용 가능 여부 | `GET /users/me`, `GET /users/me/nickname/availability` [#40](https://github.com/Team-Proov/Proov-Server/pull/40), [#48](https://github.com/Team-Proov/Proov-Server/pull/48) |
 
+모임장은 처음 모임을 만든 회원으로 고정한다. 일반 멤버는 나갈 수 있고, 모임장은 모임을 종료하거나 다른 멤버를 내보낼 수 있다. 나가기 시안의 모임장 자동 승계 문구는 팀에서 확정한 정책과 다르다. [모임 관리 이슈 #37](https://github.com/Team-Proov/Proov-Server/issues/37)
+
 인증 완료 화면에 필요한 값은 인증 등록 성공 응답으로 전달한다. 사진은 접근할 수 있는 회원에게 제한된 시간 동안 조회할 수 있는 주소를 제공한다. [인증 완료 #50](https://github.com/Team-Proov/Proov-Server/pull/50), [사진 조회 #44](https://github.com/Team-Proov/Proov-Server/pull/44)
